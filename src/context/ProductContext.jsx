@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import { initialProducts } from "../data/products";
+import { useNotification } from "./NotificationContext";
 
 const ProductContext = createContext();
 export const useProductContext = () => useContext(ProductContext);
@@ -9,6 +10,7 @@ export const ProductProvider = ({ children }) => {
   const [cart, setCart] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const { notify } = useNotification();
 
   // Increase product stock (admin control)
   const increaseStock = (productId, amount = 1) => {
@@ -39,7 +41,10 @@ export const ProductProvider = ({ children }) => {
     const prodIndex = products.findIndex((p) => p.id === product.id);
     if (prodIndex === -1) return;
     const available = products[prodIndex].stock ?? 0;
-    if (available < qty) return alert("Not enough stock available");
+    if (available < qty) {
+      notify && notify("Not enough stock available", "error");
+      return;
+    }
 
     // decrease stock
     decreaseStock(product.id, qty);
@@ -55,8 +60,10 @@ export const ProductProvider = ({ children }) => {
         quantity: (updated[existingIndex].quantity || 1) + qty,
       };
       setCart(updated);
+      notify && notify(`${product.name} added to cart`, "success");
     } else {
       setCart([...cart, { ...product, size, quantity: qty }]);
+      notify && notify(`${product.name} added to cart`, "success");
     }
   };
 
@@ -84,7 +91,10 @@ export const ProductProvider = ({ children }) => {
     if (diff > 0) {
       // need to decrease stock by diff
       const available = products[prodIndex]?.stock ?? 0;
-      if (available < diff) return alert("Not enough stock to increase quantity");
+      if (available < diff) {
+        notify && notify("Not enough stock to increase quantity", "error");
+        return;
+      }
       decreaseStock(item.id, diff);
     } else if (diff < 0) {
       // return stock

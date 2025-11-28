@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useProductContext } from "../context/ProductContext";
+import { useNotification } from "../context/NotificationContext";
 
 const AddProduct = () => {
   const { addProduct } = useProductContext();
@@ -9,12 +10,17 @@ const AddProduct = () => {
   const [category, setCategory] = useState("Tops");
   const [description, setDescription] = useState("");
 
+  const { notify } = useNotification();
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name || !price || !image) return alert("Please fill all fields");
+    if (!name || !price || !image) {
+      notify && notify("Please fill all fields", "error");
+      return;
+    }
     addProduct({ id: Date.now(), name, price: parseInt(price), image, category, description });
     setName(""); setPrice(""); setImage(""); setCategory("Tops"); setDescription("");
-    alert("Product added!");
+    notify && notify("Product added!", "success");
   };
 
   return (
